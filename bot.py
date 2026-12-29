@@ -471,8 +471,10 @@ def describe(label, e):
         if hit["time"]:
             lines.append(f"🕗 {html.escape(hit['time'])}")
         lines.append(f"📍 {safe(tidy(hit['place']), 200)}")
-    if e["files"] and not any(h["match"] == "yes" for h in e["hits"]):
-        lines += ["", "📎 This one has a separate file that I can't read. Please check it for your name:"]
+    if e["files"]:
+        found = any(h["match"] == "yes" for h in e["hits"])
+        lines += ["", "📎 <b>This position has a separate file.</b>" +
+                  ("" if found else " I can't read it, so please check it for your name:")]
         lines += [f'<a href="{html.escape(f)}">Open the file</a>' for f in dict.fromkeys(e["files"][:5])]
     return "\n".join(lines)
 
@@ -543,7 +545,7 @@ def welcome(entries, link):
     else:
         text += f"\n\n🔎 {safe(NAME, 100)} is not on any list I can read right now."
         if files:
-            text += f" {files} announcement(s) use a separate file, which I can't read."
+            text += f" {files} position(s) have a separate file, which I can't read."
     return pack([text] + [describe("NOW", e) for e in mine] + [link])
 
 
