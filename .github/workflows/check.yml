@@ -1,0 +1,33 @@
+name: Check results page
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # every 5 minutes (GitHub may start some runs late)
+  workflow_dispatch: # adds the "Run workflow" button
+
+permissions:
+  contents: write # to save state.json
+
+concurrency:
+  group: check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 bot.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CANDIDATE_NAME: ${{ secrets.CANDIDATE_NAME }}
+      - name: Remember what was seen
+        run: |
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "results-bot"
+          git config user.email "results-bot@users.noreply.github.com"
+          git commit -m "Update seen announcements"
+          git pull --rebase --quiet
+          git push
